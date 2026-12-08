@@ -1,5 +1,6 @@
 import "dotenv/config";
 import mongoose from "mongoose";
+import "./listeners/notificationListener.js";
 import app from "./app.js";
 import { seedDefaultAgent, seedDefaultHubs } from "./seedHubs.js";
 

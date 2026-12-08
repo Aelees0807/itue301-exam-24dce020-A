@@ -101,7 +101,7 @@ npm run dev
 
 ---
 
-# SwiftParcel Backend (Tasks 3 & 4: Express REST API, Mongoose Schemas & Business Rules)
+# SwiftParcel Backend (Tasks 3, 4 & 5: REST API, Mongoose, Caching & Events)
 
 Node.js + Express + Mongoose REST API for **SwiftParcel** located in `backend/`.
 
@@ -117,6 +117,12 @@ backend/
     ├── app.js
     ├── seed.js
     ├── seedHubs.js
+    ├── cache/
+    │   └── hubCache.js
+    ├── events/
+    │   └── parcelEvents.js
+    ├── listeners/
+    │   └── notificationListener.js
     ├── models/
     │   ├── Customer.js
     │   ├── Hub.js
@@ -183,4 +189,37 @@ It uses distinct resource URIs (`/api/v1/hubs`, `/api/v1/parcels`, `/api/v1/parc
 3. **Create an Agent Account (via MongoDB Compass)**:
    - Register a customer via `POST /api/v1/auth/register` (this creates a hashed password and sets `role: "customer"`).
    - Open MongoDB Compass → `swiftparcel` → `customers` collection, edit that document's `role` field from `"customer"` to `"agent"`, and click **Update**.
-   - Log in via `POST /api/v1/auth/login` (or the frontend `/`) to receive an `agent` JWT.
+   - Log in via `POST /api/v1/auth/login` (or the frontend `/`) to receive an `agent` JWT. (Or use the seeded agent `agent@swiftparcel.com` / `agent123` created by `npm run seed`.)
+
+---
+
+## Caching, Event-Driven Processing & Scaling (Task 5)
+
+### In-Memory Caching (`node-cache`, 60s TTL)
+- `GET /api/v1/hubs` checks `hubCache` (`src/cache/hubCache.js`, key `hubs:all`, `stdTTL: 60`) and returns `X-Cache: HIT` when cached or `X-Cache: MISS` after querying MongoDB.
+- `PATCH /api/v1/hubs/:id` calls `hubCache.del("hubs:all")` after saving so the next `GET /api/v1/hubs` is a `MISS` with fresh data.
+
+### Measured `GET /api/v1/hubs` Response-Time Evidence
+
+| Trial | `X-Cache: MISS` (ms) | `X-Cache: HIT` (ms) |
+| --- | --- | --- |
+| 1 | `12.17` | `1.04` |
+| 2 | `3.56` | `0.90` |
+| 3 | `3.70` | `1.00` |
+| **Average** | **`6.48 ms`** | **`0.98 ms`** |
+
+Cache hits are roughly 6.6x faster than cache misses because `node-cache` serves serialized hub data directly from process RAM instead of executing a MongoDB query and network round-trip. *(Server processing times above were recorded via `requestLogger`.)*
+
+### Event-Driven Asynchronous Notification
+- `src/events/parcelEvents.js` exports a singleton `ParcelEmitter` extending `EventEmitter`.
+- `POST /api/v1/parcels` emits `parcel-booked` (`{ trackingId, destinationCity, customerEmail }`) after saving and immediately sends `201` without awaiting the listener.
+- `src/listeners/notificationListener.js` (registered once in `src/server.js`) simulates a 2-second SMS delay inside a `try/catch` block so listener errors are logged and never crash the server:
+
+```text
+[NOTIFY] start [2026-12-08T09:39:18.215Z] trackingId=SP17967227582022827 destination=Surat email=cachetest@swiftparcel.com
+[POST] [/api/v1/parcels] [201] [57.08 ms]
+[NOTIFY] done  [2026-12-08T09:39:20.228Z] SMS sent for SP17967227582022827 to cachetest@swiftparcel.com
+```
+
+### Scaling Analysis (3 Instances Behind a Load Balancer)
+With 3 backend instances behind a load balancer, both `node-cache` and an in-process `EventEmitter` store state inside isolated process memory, breaking stateless service design: `PATCH /api/v1/hubs/:id` on instance 1 only invalidates instance 1's `node-cache` (leaving instances 2 and 3 serving stale hubs), while `EventEmitter` events only run in the instance that received the request and are lost if that process restarts. To scale horizontally while keeping the API servers stateless, replace `node-cache` with a shared external cache such as **Redis** (single source of truth for cached keys and invalidation across all instances) and replace `EventEmitter` with a durable message broker or job queue such as **BullMQ (Redis)** or **RabbitMQ** so background workers consume `parcel-booked` jobs reliably independent of any API instance.

@@ -1,7 +1,9 @@
 import { Router } from "express";
 import mongoose from "mongoose";
+import Customer from "../models/Customer.js";
 import Hub from "../models/Hub.js";
 import Parcel from "../models/Parcel.js";
+import parcelEvents from "../events/parcelEvents.js";
 import authGuard from "../middleware/authGuard.js";
 import authorize from "../middleware/authorize.js";
 import validateParcel from "../middleware/validateParcel.js";
@@ -64,6 +66,17 @@ router.post(
         status: "booked",
       });
 
+      const customer = await Customer.findById(req.user.id)
+        .select("email")
+        .lean();
+
+      // Emit asynchronously without awaiting so HTTP 201 returns immediately
+      parcelEvents.emit("parcel-booked", {
+        trackingId: parcel.trackingId,
+        destinationCity: parcel.destinationCity,
+        customerEmail: customer?.email || "",
+      });
+
       return res.status(201).json({
         success: true,
         parcel,
@@ -73,6 +86,26 @@ router.post(
     }
   }
 );
+
+/**
+ * GET /api/v1/parcels
+ * Agent only: lists all parcels sorted newest first for status management.
+ */
+router.get("/", authGuard, authorize("agent"), async (_req, res, next) => {
+  try {
+    const parcels = await Parcel.find()
+      .sort({ createdAt: -1 })
+      .populate("originHubId", "name city")
+      .populate("customerId", "name email");
+
+    return res.status(200).json({
+      success: true,
+      parcels,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
 
 /**
  * GET /api/v1/parcels/my

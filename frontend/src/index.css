@@ -257,3 +257,39 @@ body {
 .auth-switch a:hover {
   text-decoration: underline;
 }
+
+.agent-section {
+  margin-top: 24px;
+}
+
+.agent-section h3 {
+  margin-bottom: 12px;
+}
+
+.hub-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hub-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background-color: #f8fafc;
+}
+
+.hub-badge {
+  margin-left: 10px;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: bold;
+  padding: 3px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+}

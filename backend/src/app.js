@@ -19,6 +19,7 @@ app.use(requestLogger);
 app.use(
   cors({
     origin: allowedOrigins,
+    exposedHeaders: ["X-Cache"],
   })
 );
 app.use(express.json());
