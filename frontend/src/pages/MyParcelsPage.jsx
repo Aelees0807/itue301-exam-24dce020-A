@@ -19,6 +19,8 @@ export default function MyParcelsPage() {
   const [error, setError] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [actionError, setActionError] = useState("");
+  const [actionSuccess, setActionSuccess] = useState("");
+  const [cancellingId, setCancellingId] = useState(null);
 
   const { token, logout } = useAuth();
   const navigate = useNavigate();
@@ -61,9 +63,12 @@ export default function MyParcelsPage() {
   }, [token, logout, navigate]);
 
   const handleCancel = async (trackingId) => {
+    if (cancellingId) return;
     setActionError("");
+    setActionSuccess("");
     const target = parcels.find((p) => p.trackingId === trackingId);
     const parcelId = target?._id || target?.id || trackingId;
+    setCancellingId(parcelId);
 
     try {
       const response = await apiRequest(`/api/v1/parcels/${parcelId}/cancel`, {
@@ -76,10 +81,15 @@ export default function MyParcelsPage() {
         prev.map((parcel) =>
           parcel.trackingId === trackingId ||
           (updatedParcel._id && parcel._id === updatedParcel._id)
-            ? { ...parcel, ...updatedParcel }
+            ? {
+                ...parcel,
+                ...updatedParcel,
+                originHubId: parcel.originHubId,
+              }
             : parcel
         )
       );
+      setActionSuccess(`Parcel ${trackingId} cancelled.`);
     } catch (err) {
       if (err.status === 401) {
         logout();
@@ -87,6 +97,8 @@ export default function MyParcelsPage() {
         return;
       }
       setActionError(err.message || "Unable to cancel parcel. Please try again.");
+    } finally {
+      setCancellingId(null);
     }
   };
 
@@ -118,6 +130,7 @@ export default function MyParcelsPage() {
       {loading && <p className="loading-msg">Loading your parcels...</p>}
       {!loading && error && <p className="error-msg">{error}</p>}
       {actionError && <p className="error-msg">{actionError}</p>}
+      {actionSuccess && <p className="success-msg">{actionSuccess}</p>}
 
       {!loading && !error && filteredParcels.length === 0 && (
         <p className="empty-msg">No parcels found.</p>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 
@@ -37,7 +37,9 @@ export default function BookParcelPage() {
           : response.hubs || response.data || [];
         if (list.length > 0) {
           setHubs(list);
-          setOriginHubId(list[0]._id || list[0].id);
+          const defaultHub =
+            list.find((hub) => hub.isOperational !== false) || list[0];
+          setOriginHubId(defaultHub._id || defaultHub.id);
         }
       } catch {
         // Keep fallback hubs if /api/v1/hubs is not exposed
@@ -107,9 +109,13 @@ export default function BookParcelPage() {
             >
               {hubs.map((hub) => {
                 const id = hub._id || hub.id;
+                const cityLabel = hub.city ? `(${hub.city})` : "";
+                const statusLabel =
+                  hub.isOperational === false ? " — Inactive" : "";
                 return (
                   <option key={id} value={id}>
-                    {hub.name} {hub.city ? `(${hub.city})` : ""}
+                    {hub.name} {cityLabel}
+                    {statusLabel}
                   </option>
                 );
               })}
@@ -133,6 +139,7 @@ export default function BookParcelPage() {
               type="number"
               step="0.1"
               min="0.1"
+              max="30"
               value={weightKg}
               onChange={(e) => setWeightKg(e.target.value)}
               placeholder="e.g., 2"
@@ -165,7 +172,8 @@ export default function BookParcelPage() {
         {bookedTrackingId && (
           <p className="success-msg">
             Parcel booked successfully! Tracking ID:{" "}
-            <strong>{bookedTrackingId}</strong>
+            <strong>{bookedTrackingId}</strong>{" "}
+            <Link to="/my-parcels">View My Parcels</Link>
           </p>
         )}
       </div>

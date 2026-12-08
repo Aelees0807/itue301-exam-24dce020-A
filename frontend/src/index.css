@@ -48,7 +48,7 @@ body {
 }
 
 .container {
-  max-width: 900px;
+  max-width: 960px;
   margin: 28px auto;
   padding: 0 16px;
 }
@@ -174,7 +174,7 @@ body {
 
 .parcel-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 16px;
   margin-top: 16px;
 }
@@ -186,18 +186,27 @@ body {
   padding: 16px;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 12px;
+  overflow: hidden;
 }
 
 .parcel-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.parcel-header strong {
+  font-size: 0.95rem;
+  word-break: break-word;
 }
 
 .parcel-badges {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   align-items: center;
 }
@@ -209,6 +218,7 @@ body {
   padding: 4px 10px;
   border-radius: 999px;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .express-tag {
@@ -219,6 +229,7 @@ body {
   font-weight: bold;
   padding: 3px 8px;
   border-radius: 4px;
+  white-space: nowrap;
 }
 
 .parcel-body p {

@@ -9,7 +9,9 @@ export default function ProtectedRoute({ children, requiredRole }) {
   }
 
   if (requiredRole && role !== requiredRole) {
-    return <Navigate to="/my-parcels" replace />;
+    return (
+      <Navigate to={role === "agent" ? "/agent" : "/my-parcels"} replace />
+    );
   }
 
   return children;

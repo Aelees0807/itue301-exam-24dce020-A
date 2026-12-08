@@ -24,8 +24,12 @@ export default function NavBar() {
           </>
         ) : (
           <>
-            <Link to="/book">Book Parcel</Link>
-            <Link to="/my-parcels">My Parcels</Link>
+            {role !== "agent" && (
+              <>
+                <Link to="/book">Book Parcel</Link>
+                <Link to="/my-parcels">My Parcels</Link>
+              </>
+            )}
             {role === "agent" && <Link to="/agent">Agent Panel</Link>}
             <span className="nav-user">
               {customer?.name} ({role})

@@ -184,7 +184,7 @@ It uses distinct resource URIs (`/api/v1/hubs`, `/api/v1/parcels`, `/api/v1/parc
    ```bash
    npm install
    npm run seed
-   npm run dev
+   npm start
    ```
 3. **Create an Agent Account (via MongoDB Compass)**:
    - Register a customer via `POST /api/v1/auth/register` (this creates a hashed password and sets `role: "customer"`).

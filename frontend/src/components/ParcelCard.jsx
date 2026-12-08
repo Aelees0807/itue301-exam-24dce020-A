@@ -44,6 +44,7 @@ export default function ParcelCard({
       {status === "booked" && (
         <div className="parcel-actions">
           <button
+            type="button"
             className="btn-danger"
             onClick={() => onCancel(trackingId)}
           >
