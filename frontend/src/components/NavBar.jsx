@@ -18,7 +18,10 @@ export default function NavBar() {
 
       <div className="nav-links">
         {!token ? (
-          <Link to="/">Login</Link>
+          <>
+            <Link to="/">Login</Link>
+            <Link to="/register">Register</Link>
+          </>
         ) : (
           <>
             <Link to="/book">Book Parcel</Link>

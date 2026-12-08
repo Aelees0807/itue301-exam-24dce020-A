@@ -1,27 +1,31 @@
 import mongoose from "mongoose";
 
-const userSchema = new mongoose.Schema(
+const customerSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: true,
+      required: [true, "Name is required."],
       trim: true,
     },
     email: {
       type: String,
-      required: true,
+      required: [true, "Email is required."],
       unique: true,
       lowercase: true,
       trim: true,
     },
     password: {
       type: String,
-      required: true,
+      required: [true, "Password is required."],
       select: false,
+    },
+    phone: {
+      type: String,
+      trim: true,
     },
     role: {
       type: String,
-      enum: ["customer", "agent"],
+      enum: ["customer", "agent", "admin"],
       default: "customer",
     },
   },
@@ -37,5 +41,5 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-const User = mongoose.model("User", userSchema);
-export default User;
+const Customer = mongoose.model("Customer", customerSchema);
+export default Customer;

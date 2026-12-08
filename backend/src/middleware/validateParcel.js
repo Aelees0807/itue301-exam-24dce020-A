@@ -13,14 +13,10 @@ export default function validateParcel(req, res, next) {
     });
   }
 
-  if (
-    typeof weightKg !== "number" ||
-    !Number.isFinite(weightKg) ||
-    weightKg <= 0
-  ) {
+  if (typeof weightKg !== "number" || !Number.isFinite(weightKg)) {
     return res.status(400).json({
       success: false,
-      message: "weightKg must be a positive number.",
+      message: "weightKg must be a number.",
     });
   }
 

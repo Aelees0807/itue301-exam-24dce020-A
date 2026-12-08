@@ -1,7 +1,7 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import User from "../models/User.js";
+import Customer from "../models/Customer.js";
 
 const router = Router();
 
@@ -11,49 +11,35 @@ const router = Router();
  */
 router.post("/register", async (req, res, next) => {
   try {
-    const { name, email, password } = req.body || {};
+    const { name, email, password, phone } = req.body || {};
 
-    if (
-      typeof name !== "string" ||
-      name.trim().length === 0 ||
-      typeof email !== "string" ||
-      email.trim().length === 0 ||
-      typeof password !== "string" ||
-      password.length < 6
-    ) {
+    if (typeof password !== "string" || password.length < 6) {
       return res.status(400).json({
         success: false,
-        message: "Name, valid email, and password (min 6 characters) are required.",
-      });
-    }
-
-    const normalizedEmail = email.toLowerCase().trim();
-    const existing = await User.findOne({ email: normalizedEmail });
-    if (existing) {
-      return res.status(409).json({
-        success: false,
-        message: "An account with this email already exists.",
+        message: "Password must be at least 6 characters.",
       });
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
 
-    // Explicitly ignore any client-supplied role; always register as "customer"
-    const user = await User.create({
-      name: name.trim(),
-      email: normalizedEmail,
+    // Ignore any client-supplied role; always register as "customer"
+    const customer = await Customer.create({
+      name,
+      email,
       password: passwordHash,
+      phone,
       role: "customer",
     });
 
     return res.status(201).json({
       success: true,
       customer: {
-        id: user._id,
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
+        id: customer._id,
+        _id: customer._id,
+        name: customer.name,
+        email: customer.email,
+        phone: customer.phone,
+        role: customer.role,
       },
     });
   } catch (err) {
@@ -82,16 +68,18 @@ router.post("/login", async (req, res, next) => {
     }
 
     const normalizedEmail = email.toLowerCase().trim();
-    const user = await User.findOne({ email: normalizedEmail }).select("+password");
+    const customer = await Customer.findOne({ email: normalizedEmail }).select(
+      "+password"
+    );
 
-    if (!user) {
+    if (!customer) {
       return res.status(401).json({
         success: false,
         message: "Invalid email or password.",
       });
     }
 
-    const isMatch = await bcrypt.compare(password, user.password);
+    const isMatch = await bcrypt.compare(password, customer.password);
     if (!isMatch) {
       return res.status(401).json({
         success: false,
@@ -100,7 +88,7 @@ router.post("/login", async (req, res, next) => {
     }
 
     const token = jwt.sign(
-      { id: user._id.toString(), role: user.role },
+      { id: customer._id.toString(), role: customer.role },
       process.env.JWT_SECRET,
       { expiresIn: "1h" }
     );
@@ -109,11 +97,12 @@ router.post("/login", async (req, res, next) => {
       success: true,
       token,
       customer: {
-        id: user._id,
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
+        id: customer._id,
+        _id: customer._id,
+        name: customer.name,
+        email: customer.email,
+        phone: customer.phone,
+        role: customer.role,
       },
     });
   } catch (err) {

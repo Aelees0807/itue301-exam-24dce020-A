@@ -4,48 +4,56 @@ const parcelSchema = new mongoose.Schema(
   {
     trackingId: {
       type: String,
-      required: true,
+      required: [true, "Tracking ID is required."],
       unique: true,
     },
-    customer: {
+    customerId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
+      ref: "Customer",
+      required: [true, "Customer ID is required."],
     },
-    originHub: {
+    originHubId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Hub",
-      required: true,
+      required: [true, "Origin hub ID is required."],
     },
     destinationCity: {
       type: String,
-      required: true,
+      required: [true, "Destination city is required."],
       trim: true,
     },
     weightKg: {
       type: Number,
-      required: true,
-      min: 0.1,
+      required: [true, "Weight (kg) is required."],
+      min: [0.1, "Weight must be at least 0.1 kg."],
+      max: [30, "Weight cannot exceed 30 kg."],
     },
     serviceType: {
       type: String,
-      enum: ["standard", "express"],
-      required: true,
-    },
-    status: {
-      type: String,
-      enum: [
-        "booked",
-        "in-transit",
-        "out-for-delivery",
-        "delivered",
-        "cancelled",
-      ],
-      default: "booked",
+      enum: {
+        values: ["standard", "express"],
+        message: "serviceType must be either 'standard' or 'express'.",
+      },
+      default: "standard",
     },
     charge: {
       type: Number,
       required: true,
+      min: [0, "Charge cannot be negative."],
+    },
+    status: {
+      type: String,
+      enum: {
+        values: [
+          "booked",
+          "in-transit",
+          "out-for-delivery",
+          "delivered",
+          "cancelled",
+        ],
+        message: "Invalid parcel status.",
+      },
+      default: "booked",
     },
   },
   {
@@ -58,6 +66,8 @@ const parcelSchema = new mongoose.Schema(
     },
   }
 );
+
+parcelSchema.index({ customerId: 1, createdAt: -1 });
 
 const Parcel = mongoose.model("Parcel", parcelSchema);
 export default Parcel;

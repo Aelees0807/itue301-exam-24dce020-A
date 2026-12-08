@@ -241,3 +241,19 @@ body {
 .agent-placeholder h3 {
   margin-bottom: 6px;
 }
+
+.auth-switch {
+  margin-top: 14px;
+  font-size: 0.95rem;
+  color: #475569;
+}
+
+.auth-switch a {
+  color: #2563eb;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.auth-switch a:hover {
+  text-decoration: underline;
+}

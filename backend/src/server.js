@@ -1,7 +1,7 @@
 import "dotenv/config";
 import mongoose from "mongoose";
 import app from "./app.js";
-import { seedDefaultHubs } from "./seedHubs.js";
+import { seedDefaultAgent, seedDefaultHubs } from "./seedHubs.js";
 
 const PORT = process.env.PORT || 5000;
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/swiftparcel";
@@ -16,6 +16,7 @@ async function startServer() {
     await mongoose.connect(MONGO_URI);
     console.log(`Connected to MongoDB at ${MONGO_URI}`);
     await seedDefaultHubs();
+    await seedDefaultAgent();
 
     app.listen(PORT, () => {
       console.log(`SwiftParcel API listening on http://localhost:${PORT}`);

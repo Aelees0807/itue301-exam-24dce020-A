@@ -1,28 +1,45 @@
 /**
  * Global error handler registered last.
- * Never exposes stack traces in the response payload.
+ * Maps Mongoose/Mongo errors to meaningful JSON and never exposes stack traces.
  */
 export default function errorHandler(err, _req, res, _next) {
-  let statusCode = err.statusCode || err.status || 500;
-  let message = err.message || "Internal server error";
-
   if (err.type === "entity.parse.failed") {
-    statusCode = 400;
-    message = "Invalid JSON request body.";
-  } else if (err.name === "CastError") {
-    statusCode = 400;
-    message = "Invalid resource identifier.";
-  } else if (err.name === "ValidationError") {
-    statusCode = 400;
-    message = Object.values(err.errors)
-      .map((e) => e.message)
-      .join(", ");
-  } else if (err.code === 11000) {
-    statusCode = 409;
-    message = "Duplicate value conflicts with an existing record.";
-  } else if (statusCode >= 500) {
-    message = "Internal server error";
+    return res.status(400).json({
+      success: false,
+      message: "Invalid JSON request body.",
+    });
   }
+
+  if (err.name === "ValidationError") {
+    const errors = Object.values(err.errors).map((e) => e.message);
+    return res.status(400).json({
+      success: false,
+      message: errors.join(" "),
+      errors,
+    });
+  }
+
+  if (err.code === 11000) {
+    const duplicateFields = Object.keys(err.keyValue || {});
+    const fieldLabel = duplicateFields.length > 0 ? duplicateFields.join(", ") : "field";
+    return res.status(409).json({
+      success: false,
+      message: `Duplicate value: ${fieldLabel} already exists.`,
+    });
+  }
+
+  if (err.name === "CastError") {
+    return res.status(400).json({
+      success: false,
+      message: `Invalid ${err.path || "resource"} ID.`,
+    });
+  }
+
+  const statusCode = err.statusCode || err.status || 500;
+  const message =
+    statusCode >= 500
+      ? "Internal server error"
+      : err.message || "Request failed";
 
   return res.status(statusCode).json({
     success: false,
