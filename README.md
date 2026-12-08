@@ -98,3 +98,73 @@ npm run dev
 - `npm run build` — Build the production bundle into `dist/`
 - `npm run lint` — Run `oxlint`
 - `npm run preview` — Preview the production build locally
+
+---
+
+# SwiftParcel Backend (Task 3: Express REST API, Middleware Pipeline & JWT Auth)
+
+Node.js + Express + Mongoose REST API for **SwiftParcel** located in `backend/`.
+
+## Backend Structure
+
+```text
+backend/
+├── .env
+├── .env.example
+├── package.json
+└── src/
+    ├── server.js
+    ├── app.js
+    ├── seedHubs.js
+    ├── models/
+    │   ├── User.js
+    │   ├── Hub.js
+    │   └── Parcel.js
+    ├── middleware/
+    │   ├── requestLogger.js
+    │   ├── authGuard.js
+    │   ├── authorize.js
+    │   ├── validateParcel.js
+    │   ├── notFound.js
+    │   └── errorHandler.js
+    └── routes/
+        ├── authRoutes.js
+        ├── hubRoutes.js
+        └── parcelRoutes.js
+```
+
+## REST Endpoints
+
+| Method | Endpoint | Access | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/api/v1/auth/register` | Public | Register a customer (`bcryptjs` hash; always sets `role: "customer"`) |
+| `POST` | `/api/v1/auth/login` | Public | Verify password and issue a 1h JWT containing `{ id, role }` |
+| `GET` | `/api/v1/hubs` | Public | List all hubs |
+| `PATCH` | `/api/v1/hubs/:id` | Agent | Toggle `isOperational` status |
+| `POST` | `/api/v1/parcels` | Customer | Book a parcel (validated by `validateParcel` before DB call) |
+| `GET` | `/api/v1/parcels/my` | Customer | List the logged-in customer's parcels |
+| `PATCH` | `/api/v1/parcels/:id/cancel` | Owner only | Cancel own booked parcel (`403` if not the owner) |
+| `PATCH` | `/api/v1/parcels/:id/status` | Agent | Advance parcel to next status (`booked` → `in-transit` → `out-for-delivery` → `delivered`) |
+
+## Middleware Pipeline Order
+
+`requestLogger` → `cors` → `express.json()` → route handlers → `notFound` (404) → `errorHandler` (global, no stack traces).
+
+## Richardson Maturity Model (RMM)
+
+This API reaches **Level 2** of the Richardson Maturity Model.
+It uses distinct resource URIs (`/api/v1/hubs`, `/api/v1/parcels`, `/api/v1/parcels/:id/cancel`) paired with standard HTTP methods (`GET`, `POST`, `PATCH`) and semantically accurate HTTP status codes (`200`, `201`, `400`, `401`, `403`, `404`, `409`, `500`), while stopping short of Level 3 because responses do not embed HATEOAS hypermedia control links.
+
+## Running the Backend with MongoDB Compass
+
+1. Ensure MongoDB is running locally (`mongodb://127.0.0.1:27017/swiftparcel`). You can inspect the `swiftparcel` database in **MongoDB Compass**.
+2. Start the backend from `backend/`:
+   ```bash
+   npm install
+   npm run dev
+   ```
+   On first startup, 4 default hubs are seeded automatically into the `hubs` collection.
+3. **Create an Agent Account (via MongoDB Compass)**:
+   - Register a user via `POST /api/v1/auth/register` (this creates a hashed password and sets `role: "customer"`).
+   - Open MongoDB Compass → `swiftparcel` → `users` collection, edit that user's `role` field from `"customer"` to `"agent"`, and click **Update**.
+   - Log in via `POST /api/v1/auth/login` (or the frontend `/`) to receive an `agent` JWT.
