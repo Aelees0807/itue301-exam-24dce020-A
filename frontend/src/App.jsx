@@ -14,35 +14,37 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <NavBar />
-        <Suspense fallback={<div className="container">Loading page...</div>}>
-          <Routes>
-            <Route path="/" element={<LoginPage />} />
-            <Route
-              path="/book"
-              element={
-                <ProtectedRoute>
-                  <BookParcelPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/my-parcels"
-              element={
-                <ProtectedRoute>
-                  <MyParcelsPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/agent"
-              element={
-                <ProtectedRoute requiredRole="agent">
+        <Routes>
+          <Route path="/" element={<LoginPage />} />
+          <Route
+            path="/book"
+            element={
+              <ProtectedRoute>
+                <BookParcelPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/my-parcels"
+            element={
+              <ProtectedRoute>
+                <MyParcelsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/agent"
+            element={
+              <ProtectedRoute requiredRole="agent">
+                <Suspense
+                  fallback={<div className="container">Loading agent tools…</div>}
+                >
                   <AgentPanel />
-                </ProtectedRoute>
-              }
-            />
-          </Routes>
-        </Suspense>
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
       </BrowserRouter>
     </AuthProvider>
   );

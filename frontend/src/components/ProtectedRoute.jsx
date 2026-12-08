@@ -9,17 +9,7 @@ export default function ProtectedRoute({ children, requiredRole }) {
   }
 
   if (requiredRole && role !== requiredRole) {
-    return (
-      <div className="container">
-        <div className="card">
-          <h2>Access Denied</h2>
-          <p>
-            This page requires the <strong>{requiredRole}</strong> role. You are
-            logged in as <strong>{role}</strong>.
-          </p>
-        </div>
-      </div>
-    );
+    return <Navigate to="/my-parcels" replace />;
   }
 
   return children;

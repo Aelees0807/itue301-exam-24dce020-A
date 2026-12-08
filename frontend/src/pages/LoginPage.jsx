@@ -1,29 +1,50 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { apiRequest } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [selectedRole, setSelectedRole] = useState("customer");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
+    setError("");
 
-    // Temporary Task 1 local login (will connect to backend API in later tasks)
-    const mockCustomer = {
-      name: email.split("@")[0] || "User",
-      email,
-      role: selectedRole,
-    };
-    login(mockCustomer, "demo-jwt-token");
+    try {
+      const response = await apiRequest("/api/v1/auth/login", {
+        method: "POST",
+        body: { email, password },
+      });
 
-    if (selectedRole === "agent") {
-      navigate("/agent");
-    } else {
-      navigate("/book");
+      const payload = response.data || response;
+      const authToken = payload.token || payload.accessToken;
+      const customerData = payload.customer || payload.user || {
+        name: email.split("@")[0] || "User",
+        email,
+        role: payload.role || "customer",
+      };
+
+      if (!authToken) {
+        throw new Error("Invalid login response from server.");
+      }
+
+      login(customerData, authToken);
+
+      if (customerData.role === "agent") {
+        navigate("/agent");
+      } else {
+        navigate("/book");
+      }
+    } catch (err) {
+      setError(err.message || "Unable to login. Please check your credentials.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -54,19 +75,10 @@ export default function LoginPage() {
             />
           </label>
 
-          <label>
-            Role (Task 1 Test Selector)
-            <select
-              value={selectedRole}
-              onChange={(e) => setSelectedRole(e.target.value)}
-            >
-              <option value="customer">Customer</option>
-              <option value="agent">Delivery Agent</option>
-            </select>
-          </label>
+          {error && <p className="error-msg">{error}</p>}
 
-          <button type="submit" className="btn-primary">
-            Login
+          <button type="submit" className="btn-primary" disabled={loading}>
+            {loading ? "Signing in..." : "Login"}
           </button>
         </form>
       </div>
